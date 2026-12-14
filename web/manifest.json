@@ -1,11 +1,11 @@
 {
-    "name": "GREATER HEIGHTS",
-    "short_name": "GREATER HEIGHTS",
+    "name": "9941 Church Christmas Carol",
+    "short_name": "Christmas Carol",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#080B22",
-    "theme_color": "#0725DB",
-    "description": "Apostolic Visitation, Greater Heights.",
+    "background_color": "#1B0808",
+    "theme_color": "#F20C08",
+    "description": "Join 9941 Church for a joyful Christmas Carol service celebrating the King in you.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

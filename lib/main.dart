@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:html' as html;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,24 +9,24 @@ import 'dart:ui' as ui;
 
 void main() => runApp(const GreaterHeightsApp());
 
-const ink = Color(0xFF080B22);
-const gold = Color(0xFFE9B92F);
-const scarlet = Color(0xFFED1011);
-const electricBlue = Color(0xFF0725DB);
-const cyan = Color(0xFF04C6ED);
+const ink = Color(0xFF1B0808);
+const wine = Color(0xFF390806);
+const carolRed = Color(0xFFF20C08);
+const candleGold = Color(0xFFE7B937);
+const cream = Color(0xFFFFE6A0);
 
 class GreaterHeightsApp extends StatelessWidget {
   const GreaterHeightsApp({super.key});
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Greater Things — 9941 Church',
+    title: 'A Christmas Carol — 9941 Church',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: ink,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: electricBlue,
+        seedColor: carolRed,
         brightness: Brightness.dark,
       ),
       fontFamily: 'Georgia',
@@ -47,9 +48,12 @@ class _InvitationFlowState extends State<InvitationFlow> {
   Uint8List? photo;
   String? photoName;
   String? photoUrl;
+  double cropZoom = 1;
+  Offset cropOffset = Offset.zero;
 
   @override
   void dispose() {
+    if (photoUrl != null) html.Url.revokeObjectUrl(photoUrl!);
     super.dispose();
   }
 
@@ -96,6 +100,8 @@ class _InvitationFlowState extends State<InvitationFlow> {
         photo = compressed;
         photoUrl = html.Url.createObjectUrlFromBlob(compressedBlob);
         photoName = file.name;
+        cropZoom = 1;
+        cropOffset = Offset.zero;
       });
     } catch (_) {
       _message('Could not load that image. Please try another photo.');
@@ -103,47 +109,62 @@ class _InvitationFlowState extends State<InvitationFlow> {
   }
 
   Future<void> downloadCard() async {
-    final data = await rootBundle.load('assets/images/greater-heights.png');
-    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-    final frame = await codec.getNextFrame();
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
-    final image = frame.image;
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      const Rect.fromLTWH(0, 0, 1200, 1500),
-      Paint(),
-    );
-    image.dispose();
     if (photo != null) {
       final uploadedCodec = await ui.instantiateImageCodec(photo!);
       final uploaded = await uploadedCodec.getNextFrame();
-      final srcW = uploaded.image.width.toDouble();
-      final srcH = uploaded.image.height.toDouble();
-      // The template's visible photo opening is inset in the blue frame.
-      // Keep the photo within that opening (not across the top of the artwork).
-      const opening = Rect.fromLTWH(537, 90, 523, 778);
-      final scale = (opening.width / srcW > opening.height / srcH)
-          ? opening.width / srcW
-          : opening.height / srcH;
-      final cropW = opening.width / scale;
-      final cropH = opening.height / scale;
+      const center = Offset(750, 675);
+      const diameter = 550.0;
+      final sourceW = uploaded.image.width.toDouble();
+      final sourceH = uploaded.image.height.toDouble();
+      final fitScale =
+          math.max(diameter / sourceW, diameter / sourceH) * cropZoom;
+      final drawW = sourceW * fitScale;
+      final drawH = sourceH * fitScale;
+      canvas.save();
+      canvas.clipPath(
+        Path()..addOval(Rect.fromCircle(center: center, radius: diameter / 2)),
+      );
       canvas.drawImageRect(
         uploaded.image,
-        Rect.fromLTWH((srcW - cropW) / 2, (srcH - cropH) / 2, cropW, cropH),
-        opening,
+        Rect.fromLTWH(0, 0, sourceW, sourceH),
+        Rect.fromCenter(
+          center: center + cropOffset * (diameter / 220),
+          width: drawW,
+          height: drawH,
+        ),
         Paint()..filterQuality = FilterQuality.high,
       );
+      canvas.restore();
       uploaded.image.dispose();
     }
+    final templateData = await rootBundle.load(
+      'assets/images/LAGOS CAROL WIILL BE ATTENDING@2x.png',
+    );
+    final templateCodec = await ui.instantiateImageCodec(
+      templateData.buffer.asUint8List(),
+    );
+    final templateFrame = await templateCodec.getNextFrame();
+    canvas.drawImageRect(
+      templateFrame.image,
+      Rect.fromLTWH(
+        0,
+        0,
+        templateFrame.image.width.toDouble(),
+        templateFrame.image.height.toDouble(),
+      ),
+      const Rect.fromLTWH(0, 0, 1200, 1500),
+      Paint(),
+    );
+    templateFrame.image.dispose();
     final output = await recorder.endRecording().toImage(1200, 1500);
     final bytes = await output.toByteData(format: ui.ImageByteFormat.png);
     if (bytes == null) return;
     final blob = html.Blob([bytes.buffer.asUint8List()], 'image/png');
     final url = html.Url.createObjectUrlFromBlob(blob);
     html.AnchorElement(href: url)
-      ..download = 'greater-things-attending-card.png'
+      ..download = 'king-in-you-carol-card.png'
       ..click();
     html.Url.revokeObjectUrl(url);
   }
@@ -181,12 +202,14 @@ class _InvitationFlowState extends State<InvitationFlow> {
                 children: [
                   Container(
                     decoration: BoxDecoration(
-                      border: Border.all(color: cyan.withValues(alpha: .55)),
+                      border: Border.all(
+                        color: candleGold.withValues(alpha: .55),
+                      ),
                       borderRadius: BorderRadius.circular(13),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Image.asset(
-                      'assets/images/9941-CHURCH-GREATER-THING-IG.jpg',
+                      'assets/images/LAGOS CAROL DESIGN nn@2x.png',
                       fit: BoxFit.fitWidth,
                     ),
                   ),
@@ -196,9 +219,9 @@ class _InvitationFlowState extends State<InvitationFlow> {
                     height: 64,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: electricBlue,
+                        backgroundColor: carolRed,
                         foregroundColor: Colors.white,
-                        side: const BorderSide(color: cyan, width: 1.5),
+                        side: const BorderSide(color: candleGold, width: 1.5),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(5),
                         ),
@@ -208,7 +231,7 @@ class _InvitationFlowState extends State<InvitationFlow> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'CREATE YOUR ATTENDING CARD',
+                            'CREATE YOUR CAROL CARD',
                             style: TextStyle(
                               fontSize: 14,
                               letterSpacing: 1.2,
@@ -234,34 +257,28 @@ class _InvitationFlowState extends State<InvitationFlow> {
 
   Widget _eventCopy(bool wide) {
     const paragraphs = [
-      'Some ENCOUNTERS are not ACCIDENTAL; they are DIVINELY ORCHESTRATED and STRATEGICALLY ARRANGED by God to USHER us into NEW DIMENSIONS of HIS POWER, PURPOSE and GLORY!',
-      'We are prophetically stepping into HIGHER DIMENSIONS OF EXPLOITS OF GREATER THINGS! 🔥',
-      "Get ready for a powerful APOSTOLIC VISITATION this Sunday by 9AM as God's servant, the Spiritual Father over this commission, Apostle Sunday Popoola launches us through God's Word and prophetic utterances into this Greater Dimensions Encounter.",
-      'This is more than another Sunday service; it is a divinely orchestrated moment for supernatural encounters, impartation and new beginnings!',
-      '📍9941CHURCH\nTHE EVENTS CENTER LTD,\nBESIDE NEW AFRIKA SHRINE\nAGIDINGBI',
-      "Don't come alone.\nInvite your friends and family",
-      "Someone's next chapter could begin with this encounter!",
-      'WE ARE IN THE DAYS OF GOD\'S POWER! 🔥',
-      '#9941Church #GreaterDimensions',
+      'Gather with us for a wonderful day of carols, worship and the wonder of Christmas.',
+      'Celebrate the good news of Jesus through joyful songs, a timeless Christmas story and a warm community welcome.',
+      'Bring your family and friends, share in the music, and make room for the hope and peace of the season.',
     ];
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(wide ? 32 : 20),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D1744),
-        border: Border.all(color: cyan.withValues(alpha: .45)),
+        color: wine,
+        border: Border.all(color: candleGold.withValues(alpha: .5)),
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
-          BoxShadow(color: electricBlue.withValues(alpha: .18), blurRadius: 28),
+          BoxShadow(color: carolRed.withValues(alpha: .15), blurRadius: 28),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'A GREATER DIMENSIONS ENCOUNTER',
+            'A CHRISTMAS CAROL SERVICE',
             style: TextStyle(
-              color: cyan,
+              color: candleGold,
               letterSpacing: 2,
               fontSize: 12,
               fontWeight: FontWeight.bold,
@@ -275,9 +292,7 @@ class _InvitationFlowState extends State<InvitationFlow> {
                 paragraph,
                 style: TextStyle(
                   fontFamily: 'Arial',
-                  color: paragraph.startsWith('#')
-                      ? cyan
-                      : Colors.white.withValues(alpha: .9),
+                  color: Colors.white.withValues(alpha: .9),
                   fontSize: wide ? 16 : 14,
                   height: 1.65,
                   fontWeight: paragraph.startsWith('WE ARE')
@@ -321,14 +336,14 @@ class _InvitationFlowState extends State<InvitationFlow> {
                     children: [
                       Icon(
                         Icons.confirmation_number_outlined,
-                        color: gold,
+                        color: candleGold,
                         size: 18,
                       ),
                       SizedBox(width: 12),
                       Text(
                         'YOUR PLACE IN THE STORY',
                         style: TextStyle(
-                          color: gold,
+                          color: candleGold,
                           fontSize: 12,
                           letterSpacing: 2,
                           fontWeight: FontWeight.bold,
@@ -346,7 +361,7 @@ class _InvitationFlowState extends State<InvitationFlow> {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'Choose your photo to make a personal “I will be attending” card.',
+                    'Add a photo to create your personal Christmas Carol “I will be attending” card. Adjust the crop so it fits the circular frame.',
                     style: TextStyle(
                       fontFamily: 'Arial',
                       color: Colors.white70,
@@ -368,10 +383,12 @@ class _InvitationFlowState extends State<InvitationFlow> {
                     onTap: choosePhoto,
                     borderRadius: BorderRadius.circular(4),
                     child: Container(
-                      height: 155,
+                      height: MediaQuery.of(context).size.height * 0.35,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        border: Border.all(color: cyan.withValues(alpha: .65)),
+                        border: Border.all(
+                          color: candleGold.withValues(alpha: .65),
+                        ),
                         borderRadius: BorderRadius.circular(4),
                         color: Colors.white.withValues(alpha: .025),
                       ),
@@ -381,7 +398,7 @@ class _InvitationFlowState extends State<InvitationFlow> {
                               children: [
                                 Icon(
                                   Icons.add_photo_alternate_outlined,
-                                  color: gold,
+                                  color: candleGold,
                                   size: 32,
                                 ),
                                 SizedBox(height: 12),
@@ -408,17 +425,7 @@ class _InvitationFlowState extends State<InvitationFlow> {
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
-                                  Image.network(
-                                    photoUrl!,
-                                    fit: BoxFit.contain,
-                                    gaplessPlayback: true,
-                                    errorBuilder: (context, error, stack) =>
-                                        const Center(
-                                          child: Text(
-                                            'Could not display photo',
-                                          ),
-                                        ),
-                                  ),
+                                  Center(child: _cropCircle(260)),
                                   Positioned(
                                     right: 8,
                                     top: 8,
@@ -447,6 +454,27 @@ class _InvitationFlowState extends State<InvitationFlow> {
                             ),
                     ),
                   ),
+                  if (photo != null) ...[
+                    const SizedBox(height: 16),
+                    const Center(
+                      child: Text(
+                        'Drag to reposition · Zoom to adjust',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontFamily: 'Arial',
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    Slider(
+                      value: cropZoom,
+                      min: 1,
+                      max: 3,
+                      activeColor: carolRed,
+                      thumbColor: candleGold,
+                      onChanged: (value) => setState(() => cropZoom = value),
+                    ),
+                  ],
                   const SizedBox(height: 30),
                   SizedBox(
                     width: double.infinity,
@@ -460,9 +488,9 @@ class _InvitationFlowState extends State<InvitationFlow> {
                         setState(() => page = 2);
                       },
                       style: FilledButton.styleFrom(
-                        backgroundColor: electricBlue,
+                        backgroundColor: carolRed,
                         foregroundColor: Colors.white,
-                        side: const BorderSide(color: cyan, width: 1.4),
+                        side: const BorderSide(color: candleGold, width: 1.4),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(4),
                         ),
@@ -548,7 +576,11 @@ class _InvitationFlowState extends State<InvitationFlow> {
                       constraints: const BoxConstraints(maxWidth: 520),
                       child: AspectRatio(
                         aspectRatio: 4 / 5,
-                        child: _CardArtwork(photo: photo),
+                        child: _CardArtwork(
+                          photoUrl: photoUrl,
+                          cropZoom: cropZoom,
+                          cropOffset: cropOffset,
+                        ),
                       ),
                     ),
                   ),
@@ -561,9 +593,9 @@ class _InvitationFlowState extends State<InvitationFlow> {
                       icon: const Icon(Icons.download),
                       label: const Text('Download my card'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: electricBlue,
+                        backgroundColor: carolRed,
                         foregroundColor: Colors.white,
-                        side: const BorderSide(color: cyan, width: 1.4),
+                        side: const BorderSide(color: candleGold, width: 1.4),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(4),
                         ),
@@ -592,11 +624,65 @@ class _InvitationFlowState extends State<InvitationFlow> {
   void _message(String text) => ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(content: Text(text), backgroundColor: const Color(0xFF352017)),
   );
+
+  Widget _cropCircle(double diameter) => GestureDetector(
+    onPanUpdate: (details) => setState(() {
+      cropOffset = Offset(
+        (cropOffset.dx + details.delta.dx).clamp(
+          -diameter * .65,
+          diameter * .65,
+        ),
+        (cropOffset.dy + details.delta.dy).clamp(
+          -diameter * .65,
+          diameter * .65,
+        ),
+      );
+    }),
+    child: ClipOval(
+      child: SizedBox(
+        width: diameter,
+        height: diameter,
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            if (photoUrl != null)
+              Positioned(
+                left: diameter / 2 - diameter * cropZoom / 2 + cropOffset.dx,
+                top: diameter / 2 - diameter * cropZoom / 2 + cropOffset.dy,
+                width: diameter * cropZoom,
+                height: diameter * cropZoom,
+                child: Image.network(
+                  photoUrl!,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                ),
+              ),
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.fromBorderSide(
+                    BorderSide(color: candleGold, width: 1.5),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _CardArtwork extends StatelessWidget {
-  const _CardArtwork({required this.photo});
-  final Uint8List? photo;
+  const _CardArtwork({
+    required this.photoUrl,
+    required this.cropZoom,
+    required this.cropOffset,
+  });
+  final String? photoUrl;
+  final double cropZoom;
+  final Offset cropOffset;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -604,35 +690,35 @@ class _CardArtwork extends StatelessWidget {
     child: Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset('assets/images/greater-heights.png', fit: BoxFit.cover),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          height: 1,
-          child: Container(color: gold.withValues(alpha: .9)),
-        ),
         Positioned.fill(
           child: LayoutBuilder(
             builder: (context, constraints) {
               final sx = constraints.maxWidth / 1200;
               final sy = constraints.maxHeight / 1500;
+              const templateDiameter = 550.0;
+              final diameter = templateDiameter * sx;
+              final offset = cropOffset * (templateDiameter / 220) * sx;
               return Stack(
                 children: [
-                  Positioned(
-                    left: 537 * sx,
-                    top: 90 * sy,
-                    width: 523 * sx,
-                    height: 778 * sy,
-                    child: photo == null
-                        ? const ColoredBox(color: Color(0xFFE2F5FC))
-                        : Image.memory(
-                            photo!,
-                            fit: BoxFit.cover,
-                            gaplessPlayback: true,
-                            errorBuilder: (context, error, stack) =>
-                                const ColoredBox(color: Color(0xFFE2F5FC)),
-                          ),
+                  if (photoUrl != null)
+                    Positioned(
+                      left: 750 * sx - diameter / 2 + offset.dx,
+                      top: 660 * sy - diameter / 2 + offset.dy,
+                      width: diameter * cropZoom,
+                      height: diameter * cropZoom,
+                      child: ClipOval(
+                        child: Image.network(
+                          photoUrl!,
+                          fit: BoxFit.cover,
+                          gaplessPlayback: true,
+                        ),
+                      ),
+                    ),
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/images/LAGOS CAROL WIILL BE ATTENDING@2x.png',
+                      fit: BoxFit.fill,
+                    ),
                   ),
                 ],
               );
