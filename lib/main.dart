@@ -48,6 +48,8 @@ class _InvitationFlowState extends State<InvitationFlow> {
   Uint8List? photo;
   String? photoName;
   String? photoUrl;
+  int photoWidth = 1;
+  int photoHeight = 1;
   double cropZoom = 1;
   Offset cropOffset = Offset.zero;
 
@@ -100,6 +102,8 @@ class _InvitationFlowState extends State<InvitationFlow> {
         photo = compressed;
         photoUrl = html.Url.createObjectUrlFromBlob(compressedBlob);
         photoName = file.name;
+        photoWidth = width;
+        photoHeight = height;
         cropZoom = 1;
         cropOffset = Offset.zero;
       });
@@ -118,8 +122,11 @@ class _InvitationFlowState extends State<InvitationFlow> {
       const diameter = 550.0;
       final sourceW = uploaded.image.width.toDouble();
       final sourceH = uploaded.image.height.toDouble();
+      // Inscribe the complete image rectangle in the circle before zooming.
       final fitScale =
-          math.max(diameter / sourceW, diameter / sourceH) * cropZoom;
+          diameter /
+          math.sqrt(sourceW * sourceW + sourceH * sourceH) *
+          cropZoom;
       final drawW = sourceW * fitScale;
       final drawH = sourceH * fitScale;
       canvas.save();
@@ -580,6 +587,8 @@ class _InvitationFlowState extends State<InvitationFlow> {
                           photoUrl: photoUrl,
                           cropZoom: cropZoom,
                           cropOffset: cropOffset,
+                          photoWidth: photoWidth,
+                          photoHeight: photoHeight,
                         ),
                       ),
                     ),
@@ -647,13 +656,45 @@ class _InvitationFlowState extends State<InvitationFlow> {
           children: [
             if (photoUrl != null)
               Positioned(
-                left: diameter / 2 - diameter * cropZoom / 2 + cropOffset.dx,
-                top: diameter / 2 - diameter * cropZoom / 2 + cropOffset.dy,
-                width: diameter * cropZoom,
-                height: diameter * cropZoom,
+                left:
+                    diameter / 2 -
+                    photoWidth *
+                        (diameter /
+                            math.sqrt(
+                              photoWidth * photoWidth +
+                                  photoHeight * photoHeight,
+                            )) *
+                        cropZoom /
+                        2 +
+                    cropOffset.dx,
+                top:
+                    diameter / 2 -
+                    photoHeight *
+                        (diameter /
+                            math.sqrt(
+                              photoWidth * photoWidth +
+                                  photoHeight * photoHeight,
+                            )) *
+                        cropZoom /
+                        2 +
+                    cropOffset.dy,
+                width:
+                    photoWidth *
+                    (diameter /
+                        math.sqrt(
+                          photoWidth * photoWidth + photoHeight * photoHeight,
+                        )) *
+                    cropZoom,
+                height:
+                    photoHeight *
+                    (diameter /
+                        math.sqrt(
+                          photoWidth * photoWidth + photoHeight * photoHeight,
+                        )) *
+                    cropZoom,
                 child: Image.network(
                   photoUrl!,
-                  fit: BoxFit.cover,
+                  fit: BoxFit.fill,
                   gaplessPlayback: true,
                 ),
               ),
@@ -679,10 +720,14 @@ class _CardArtwork extends StatelessWidget {
     required this.photoUrl,
     required this.cropZoom,
     required this.cropOffset,
+    required this.photoWidth,
+    required this.photoHeight,
   });
   final String? photoUrl;
   final double cropZoom;
   final Offset cropOffset;
+  final int photoWidth;
+  final int photoHeight;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -698,19 +743,38 @@ class _CardArtwork extends StatelessWidget {
               const templateDiameter = 550.0;
               final diameter = templateDiameter * sx;
               final offset = cropOffset * (templateDiameter / 220) * sx;
+              final fitScale =
+                  diameter /
+                  math.sqrt(
+                    photoWidth * photoWidth + photoHeight * photoHeight,
+                  ) *
+                  cropZoom;
+              final imageW = photoWidth * fitScale;
+              final imageH = photoHeight * fitScale;
               return Stack(
                 children: [
                   if (photoUrl != null)
                     Positioned(
-                      left: 750 * sx - diameter / 2 + offset.dx,
-                      top: 660 * sy - diameter / 2 + offset.dy,
-                      width: diameter * cropZoom,
-                      height: diameter * cropZoom,
+                      left: 750 * sx - diameter / 2,
+                      top: 675 * sy - diameter / 2,
+                      width: diameter,
+                      height: diameter,
                       child: ClipOval(
-                        child: Image.network(
-                          photoUrl!,
-                          fit: BoxFit.cover,
-                          gaplessPlayback: true,
+                        child: Stack(
+                          clipBehavior: Clip.hardEdge,
+                          children: [
+                            Positioned(
+                              left: diameter / 2 - imageW / 2 + offset.dx,
+                              top: diameter / 2 - imageH / 2 + offset.dy,
+                              width: imageW,
+                              height: imageH,
+                              child: Image.network(
+                                photoUrl!,
+                                fit: BoxFit.fill,
+                                gaplessPlayback: true,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
